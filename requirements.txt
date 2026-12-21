@@ -1,0 +1,4 @@
+numpy>=1.24
+opfunu>=1.0.2
+matplotlib>=3.7
+jupyter>=1.0
