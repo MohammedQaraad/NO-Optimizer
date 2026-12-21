@@ -11,6 +11,7 @@ re-comment of the if/elif ladder to switch between CEC2017, 2019, 2020,
 """
 from pathlib import Path
 import numpy as np
+import random
 import opfunu
 import csv
 import time
@@ -184,6 +185,8 @@ def run(optimizer, objectivefunc, NumOfRuns, params, export_flags, dim,
             executionTime = [0] * NumOfRuns
             for k in range(NumOfRuns):
                 func_details = benchmarks.getFunctionDetails(objectivefunc[j])
+                np.random.seed(k)  # run index k -> seed k (reproducible runs)
+                random.seed(k)     # also seeds Python's random module (used by MPA, SRA)
                 x = selector(optimizer[i], func_details,
                              PopulationSize, Iterations, dim, cec_type)
                 convergence[k] = x.convergence
