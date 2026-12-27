@@ -47,8 +47,8 @@ RUNS, BUDGET = 30, 50_000
 # Edit to match the machine and software actually used.
 ENVIRONMENT = [
     ("Hardware", "High-performance server, AMD EPYC 7713 processor, 1 TiB RAM"),
-    ("Operating system", "Rocky Linux 9.4"),
-    ("Software", "Python 3.11; numpy, opfunu, scipy, pandas, matplotlib"),
+    ("Operating system", "Rocky Linux 9.9"),
+    ("Software", "Python 3.8.19; numpy, opfunu, scipy, pandas, matplotlib"),
     ("Code", "https://doi.org/10.5281/zenodo.25500003 (MIT licence)"),
     ("Raw results", "https://doi.org/10.5281/zenodo.25500230 (CC BY 4.0)"),
 ]
@@ -442,8 +442,8 @@ def build_s8_s10(tdir, out):
         ("Independent runs", f"{RUNS} per (algorithm, function, suite); "
                              f"{len(ALGOS)} × {sum(nfun.values())} × {RUNS} = "
                              f"{len(ALGOS) * sum(nfun.values()) * RUNS:,} runs"),
-        ("Population sizes", "20 for NO, L-SHADE, SHADE, JADE, SADE, HHO, INFO, RIME and RUN; 10 for SRA; 30 for MPA"),
-        ("Random seeds", "Run k (k = 0, …, 29) seeds numpy.random and Python's random module with k"),
+        ("Population sizes", "20 for all eleven algorithms"),
+        ("Random seeds", "The released code seeds run k (k = 0, …, 29) with k (numpy.random and Python's random module); the reported runs were produced before this seeding was added"),
         ("Performance measure", "Final error f(x) − f(x*); values below 10⁻⁸ are set to zero. Convergence curves "
                                 "record the best error found so far against the number of evaluations"),
         ("Statistical analysis", "Median and IQR, mean and standard deviation; two-sided Mann–Whitney U test per "
@@ -487,7 +487,7 @@ def build_s8_s10(tdir, out):
     close(t)
 
     caption(d, "Table S10.", f"Mean wall-clock time per run, in seconds, for a budget of {BUDGET:,} function "
-            "evaluations, and ratio to the time of NO averaged over the five suites (Table 4.7). Bold: lowest "
+            "evaluations, and ratio to the time of NO averaged over the five suites (Table 4.8). Bold: lowest "
             "time of the suite.")
     W = [0.9] + [1.05] * 5 + [1.2]
     t = table(d, W, ["Algorithm"] + [suite_label(s) for s in SUITES] + ["Mean ratio to NO"], 8.5)

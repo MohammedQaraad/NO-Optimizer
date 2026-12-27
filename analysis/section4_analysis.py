@@ -154,14 +154,23 @@ def load_suite(label, cfg, folder):
                        key=lambda c: int(c[4:]))
     n_iter = len(iter_cols)
 
-    # CEC2017: F2 is excluded; handle both "f1..f30" and renumbered "f1..f29"
+    # Optimum value f* of every row, taken from the function number AS STORED in the data,
+    # before any relabelling. opfunu 1.0.1 numbers CEC2017 as F1..F29 with the official F2
+    # removed (opfunu F2 = official F3, ..., opfunu F29 = official F30) and gives opfunu Fk the
+    # bias 100*k. The earlier version relabelled first and then subtracted the bias of the
+    # official id (100*(k+1)), which understated every CEC2017 error except F1 by 100 and set
+    # errors below 100 to zero.
+    det["fstar"] = det.fid.map(lambda k: cfg["bias"].get(k, 0.0)) if SUBTRACT_BIAS else 0.0
+
+    # CEC2017: F2 is excluded; handle both "f1..f30" (official numbering) and opfunu's "f1..f29"
     if label.startswith("CEC2017"):
         if 2 in set(det.fid) and det.fid.max() >= 30:
             det = det[det.fid != 2]
             note(f"{label}: F2 present in data and dropped (excluded per protocol).")
         elif det.fid.max() == 29 and det.fid.nunique() == 29:
             det["fid"] = det.fid.map(lambda k: k if k == 1 else k + 1)
-            note(f"{label}: functions numbered f1..f29; mapped to CEC2017 ids skipping F2.")
+            note(f"{label}: opfunu numbering f1..f29 mapped to official CEC2017 ids F1, F3..F30 "
+                 f"(optimum values taken from the opfunu numbering).")
 
     algos = [a for a in ALGO_ORDER if a in set(det.Optimizer)]
     missing = [a for a in ALGO_ORDER if a not in algos]
@@ -170,15 +179,19 @@ def load_suite(label, cfg, folder):
     funcs = sorted(det.fid.unique())
     if len(funcs) != cfg["n"]:
         note(f"{label}: found {len(funcs)} functions, expected {cfg['n']}.")
-    bias = cfg["bias"] if SUBTRACT_BIAS else {}
 
     finals, cmed, cmean, times = {}, {}, {}, []
+    fstar_of = {}
     runs_per = set()
     mono_bad = 0
     for (a, f), g in det.groupby(["Optimizer", "fid"]):
         curves = g[iter_cols].to_numpy(float)
         runs_per.add(len(g))
-        b = bias.get(f, 0.0)
+        fst = g["fstar"].unique()
+        if len(fst) != 1:
+            raise SystemExit(f"{label}: inconsistent optimum values for {a}, F{f}: {fst}")
+        b = float(fst[0])
+        fstar_of[(a, f)] = b
         err = curves - b
         # best-so-far should be non-increasing
         mono_bad += int((np.diff(curves, axis=1) > 1e-9 * np.maximum(1, np.abs(curves[:, :-1]))).any(axis=1).sum())
@@ -194,8 +207,6 @@ def load_suite(label, cfg, folder):
     R = runs_per.pop()
     if mono_bad:
         note(f"{label}: {mono_bad} runs have increasing 'best-so-far' curves (check logging).")
-    if not SUBTRACT_BIAS or not bias:
-        pass
     # budget consistency
     if n_iter * POPSIZE != MAX_FES:
         note(f"{label}: {n_iter} iterations x popsize {POPSIZE} = {n_iter*POPSIZE} FEs "
@@ -214,7 +225,7 @@ def load_suite(label, cfg, folder):
         for _, r in agg.iterrows():
             key = (r.Optimizer, r.fid)
             if key in cmean:
-                raw_mean = cmean[key][-1] + bias.get(r.fid, 0.0)
+                raw_mean = cmean[key][-1] + fstar_of[key]
                 dev = max(dev, abs(raw_mean - r[last]) / max(1.0, abs(r[last])))
         if dev > 1e-3:
             note(f"{label}: experiment.csv final means deviate from the per-run file by up to "
