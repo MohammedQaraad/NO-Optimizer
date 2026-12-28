@@ -3,6 +3,8 @@
 [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25500003.svg)](https://doi.org/10.5281/zenodo.25500003)
 [![Data DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25500230.svg)](https://doi.org/10.5281/zenodo.25500230)
 
+![Graphical abstract of Nemertea Optimization: each worm searches by taxis (chemotaxis, mechanotaxis with the one-fifth rule) until its own stagnation counter reaches S_c, then switches to a strike with an escape jump on a miss](docs/graphical_abstract.png)
+
 Reference Python implementation of the Nemertea Optimization (NO)
 algorithm and the CEC benchmark framework used for the experiments in
 the paper.
